@@ -1,0 +1,637 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Přesmyčky vyjmenovaných slov</title>
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --text: #1e293b;
+      --muted: #64748b;
+      --accent: #3b82f6;
+      --accent-hover: #2563eb;
+      --success: #10b981;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+      --radius: 1.25rem;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+      /* Nové ladící pozadí: Mesh gradient + tečkovaný vzor sešitu */
+      background-color: #f1f5f9;
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(59, 130, 246, 0.12) 0px, transparent 50%),
+        radial-gradient(at 100% 0%, rgba(139, 92, 246, 0.1) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%),
+        radial-gradient(at 0% 100%, rgba(245, 158, 11, 0.08) 0px, transparent 50%),
+        radial-gradient(#cbd5e1 1.2px, transparent 1.2px);
+      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 30px 30px;
+      background-attachment: fixed;
+      
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 1rem;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 900px;
+      margin-top: 2rem;
+    }
+
+    .screen {
+      display: none;
+      animation: fadeIn 0.4s ease-out;
+    }
+
+    .screen.active {
+      display: block;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 2.5rem;
+      border: 1px solid rgba(255,255,255,0.7);
+    }
+
+    .center { text-align: center; }
+
+    h1 {
+      margin: 0 0 1rem;
+      font-size: clamp(2rem, 5vw, 2.75rem);
+      color: var(--accent);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      font-size: 1.125rem;
+      line-height: 1.6;
+      color: var(--muted);
+      margin-bottom: 1.5rem;
+    }
+
+    .author {
+      margin-top: 2rem;
+      font-weight: 600;
+      color: var(--text);
+      font-size: 1rem;
+      opacity: 0.8;
+    }
+
+    .btn-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      justify-content: center;
+      margin-top: 2rem;
+    }
+
+    button {
+      border: none;
+      border-radius: 0.75rem;
+      padding: 0.875rem 1.5rem;
+      font-size: 1rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+    }
+
+    button:hover:not(:disabled) {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+    }
+
+    button:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+      filter: grayscale(1);
+    }
+
+    .btn-primary { background: var(--accent); color: white; }
+    .btn-primary:hover { background: var(--accent-hover); }
+    .btn-secondary { background: #f1f5f9; color: var(--text); }
+    .btn-warning { background: #fffbeb; color: #92400e; border: 1px solid #fde68a; }
+    .btn-next { background: #ecfdf5; color: #065f46; border: 1px solid #a7f3d0; }
+    .btn-outline { background: white; border: 2px solid #e2e8f0; color: var(--muted); box-shadow: none; }
+    .btn-outline:hover { background: #f8fafc; color: var(--text); border-color: #cbd5e1; }
+
+    .topbar {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+
+    .stat {
+      background: rgba(255, 255, 255, 0.8);
+      backdrop-filter: blur(4px);
+      border-radius: 1rem;
+      padding: 0.75rem;
+      text-align: center;
+      border: 1px solid rgba(255, 255, 255, 0.5);
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+    }
+
+    .stat-label {
+      display: block;
+      color: var(--muted);
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      font-weight: 700;
+      margin-bottom: 0.2rem;
+    }
+
+    .stat-value {
+      font-size: 1.1rem;
+      font-weight: 800;
+      color: var(--text);
+    }
+
+    .game-grid {
+      display: grid;
+      gap: 1.5rem;
+      grid-template-columns: 1fr 300px;
+    }
+
+    .panel {
+      background: rgba(255, 255, 255, 0.95);
+      border: 1px solid #e2e8f0;
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 0.4rem 1rem;
+      border-radius: 2rem;
+      color: white;
+      font-weight: 800;
+      font-size: 0.875rem;
+      margin-bottom: 1rem;
+    }
+
+    .anagram {
+      font-size: clamp(2.5rem, 8vw, 4rem);
+      font-weight: 900;
+      text-align: center;
+      letter-spacing: 0.15em;
+      margin: 1.5rem 0;
+      color: var(--text);
+    }
+
+    .answer-box {
+      width: 100%;
+      font-size: 1.5rem;
+      padding: 1rem;
+      border-radius: 1rem;
+      border: 2px solid #e2e8f0;
+      outline: none;
+      text-align: center;
+    }
+
+    .answer-box:focus {
+      border-color: var(--accent);
+      background: #f8faff;
+    }
+
+    .feedback {
+      min-height: 80px;
+      border-radius: 1rem;
+      padding: 1rem;
+      margin-top: 1.5rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      font-weight: 500;
+      border: 2px dashed #e2e8f0;
+    }
+
+    .feedback.success { background: #f0fdf4; border-color: #bbf7d0; color: #166534; border-style: solid; }
+    .feedback.error { background: #fef2f2; border-color: #fecaca; color: #991b1b; border-style: solid; }
+
+    .hint-box {
+      display: flex;
+      flex-direction: column;
+      gap: 1rem;
+    }
+
+    .hint {
+      flex: 1;
+      border-radius: 1rem;
+      padding: 1.25rem;
+      background: #fffbeb;
+      border: 1px solid #fde68a;
+      font-size: 0.95rem;
+    }
+
+    .results-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+      gap: 1rem;
+      margin: 2rem 0;
+    }
+
+    .result-item {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 1rem;
+      padding: 1.5rem;
+    }
+
+    .result-item .big {
+      display: block;
+      font-size: 2.5rem;
+      font-weight: 900;
+      color: var(--accent);
+      margin-top: 0.5rem;
+    }
+
+    @media (max-width: 850px) {
+      .game-grid { grid-template-columns: 1fr; }
+      .topbar { grid-template-columns: repeat(3, 1fr); }
+      .topbar button { grid-column: span 3; }
+    }
+
+    @media (max-width: 480px) {
+      .topbar { grid-template-columns: repeat(2, 1fr); }
+      .topbar button { grid-column: span 2; }
+      .btn-row { flex-direction: column; }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="app">
+    <!-- START SCREEN -->
+    <section id="start-screen" class="screen active">
+      <div class="card center">
+        <h1>Přesmyčky</h1>
+        <p>Vyzvi své mozkové závity! Uhodni 10 náhodných vyjmenovaných slov z rozházených písmen. Máš na to vždy jen 30 sekund.</p>
+        
+        <div style="background: #f1f5f9; padding: 1.5rem; border-radius: 1rem; text-align: left; margin-bottom: 2rem; border: 1px solid #e2e8f0;">
+          <div style="margin-bottom: 0.5rem;">🎯 <strong>Správně:</strong> +10 bodů</div>
+          <div style="margin-bottom: 0.5rem;">❌ <strong>Chyba:</strong> -3 body</div>
+          <div>💡 <strong>Nápověda:</strong> -2 body</div>
+        </div>
+
+        <p class="author">Autor: Mgr. Helena Gřivová</p>
+        
+        <div class="btn-row">
+          <button id="start-btn" class="btn-primary">Spustit hru 🚀</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- GAME SCREEN -->
+    <section id="game-screen" class="screen">
+      <div class="topbar">
+        <div class="stat"><span class="stat-label">Kolo</span><span class="stat-value" id="round-display">1 / 10</span></div>
+        <div class="stat"><span class="stat-label">Skóre</span><span class="stat-value" id="score-display">0</span></div>
+        <div class="stat"><span class="stat-label">Čas</span><span class="stat-value" id="timer-display">30 s</span></div>
+        <div class="stat"><span class="stat-label">Skupina</span><span class="stat-value" id="group-display">-</span></div>
+        <button id="back-home-btn" class="btn-outline" style="padding: 0.5rem; font-size: 0.85rem;">🏠 Domů</button>
+      </div>
+
+      <div class="game-grid">
+        <div class="panel">
+          <div id="group-badge" class="badge">Skupina</div>
+          <div class="anagram" id="anagram-display">---</div>
+          
+          <input id="answer-input" class="answer-box" type="text" placeholder="Tvoje odpověď..." autocomplete="off" />
+
+          <div class="btn-row">
+            <button id="submit-btn" class="btn-primary">Odeslat</button>
+            <button id="hint1-btn" class="btn-warning">První písmeno</button>
+            <button id="hint2-btn" class="btn-warning">Význam</button>
+            <button id="next-btn" class="btn-next" disabled>Další slovo →</button>
+          </div>
+
+          <div id="feedback" class="feedback">Hodně štěstí!</div>
+        </div>
+
+        <div class="hint-box">
+          <div id="hint1-box" class="hint"><strong>Nápověda 1</strong>Zatím nepoužito.</div>
+          <div id="hint2-box" class="hint"><strong>Nápověda 2</strong>Zatím nepoužito.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RESULT SCREEN -->
+    <section id="result-screen" class="screen">
+      <div class="card center">
+        <h1>Konec hry!</h1>
+        <div id="final-grade" style="font-size: 1.5rem; font-weight: 800; margin-bottom: 2rem; color: #10b981;">Skvělý výsledek!</div>
+
+        <div class="results-grid">
+          <div class="result-item">Skóre<span id="final-score" class="big">0</span></div>
+          <div class="result-item">Správně<span id="final-correct" class="big">0</span></div>
+          <div class="result-item">Chyby<span id="final-wrong" class="big">0</span></div>
+          <div class="result-item">Nápovědy<span id="final-hints" class="big">0</span></div>
+        </div>
+
+        <div class="btn-row">
+          <button id="restart-btn" class="btn-primary">Zkusit znovu 🔄</button>
+          <button id="result-home-btn" class="btn-secondary">Zpět na úvod 🏠</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script>
+    const WORDS = [
+      { word: 'být', group: 'B', hint: 'existovat' },
+      { word: 'bydlit', group: 'B', hint: 'mít někde domov' },
+      { word: 'obyvatel', group: 'B', hint: 'člověk žijící v určitém místě' },
+      { word: 'byt', group: 'B', hint: 'místnost k bydlení' },
+      { word: 'příbytek', group: 'B', hint: 'skromnější obydlí' },
+      { word: 'nábytek', group: 'B', hint: 'stoly, skříně, židle' },
+      { word: 'dobytek', group: 'B', hint: 'hospodářská zvířata' },
+      { word: 'obyčej', group: 'B', hint: 'zvyk, tradice' },
+      { word: 'bystrý', group: 'B', hint: 'chytrý, vnímavý' },
+      { word: 'bylina', group: 'B', hint: 'léčivá rostlina' },
+      { word: 'kobyla', group: 'B', hint: 'samice koně' },
+      { word: 'býk', group: 'B', hint: 'samec skotu' },
+      { word: 'babyka', group: 'B', hint: 'druh javoru' },
+      { word: 'slyšet', group: 'L', hint: 'vnímat ušima' },
+      { word: 'mlýn', group: 'L', hint: 'budova na mletí obilí' },
+      { word: 'blýskat se', group: 'L', hint: 'zářit, svítit při bouřce' },
+      { word: 'polykat', group: 'L', hint: 'posouvat sousto do žaludku' },
+      { word: 'plynout', group: 'L', hint: 'téci (o vodě nebo čase)' },
+      { word: 'plýtvat', group: 'L', hint: 'marnotratně utrácet' },
+      { word: 'vzlykat', group: 'L', hint: 'plakat se zalykáním' },
+      { word: 'lysý', group: 'L', hint: 'bezvlasý, holý' },
+      { word: 'lýko', group: 'L', hint: 'vrstva pod kůrou stromu' },
+      { word: 'lýtko', group: 'L', hint: 'část nohy' },
+      { word: 'lyže', group: 'L', hint: 'sportovní náčiní na sníh' },
+      { word: 'pelyněk', group: 'L', hint: 'hořká léčivá rostlina' },
+      { word: 'plyš', group: 'L', hint: 'měkká látka s chloupkem' },
+      { word: 'my', group: 'M', hint: 'zájmeno (všichni dohromady)' },
+      { word: 'mýt', group: 'M', hint: 'čistit vodou' },
+      { word: 'myslit', group: 'M', hint: 'přemýšlet' },
+      { word: 'mýlit se', group: 'M', hint: 'dělat chybu' },
+      { word: 'hmyz', group: 'M', hint: 'např. včela, moucha' },
+      { word: 'myš', group: 'M', hint: 'malý hlodavec' },
+      { word: 'hlemýžď', group: 'M', hint: 'zvíře s ulitou' },
+      { word: 'mýtit', group: 'M', hint: 'kácet les' },
+      { word: 'zamykat', group: 'M', hint: 'zajišťovat klíčem' },
+      { word: 'smýkat', group: 'M', hint: 'táhnout po zemi' },
+      { word: 'dmýchat', group: 'M', hint: 'foukat do ohně' },
+      { word: 'chmýří', group: 'M', hint: 'jemné peří' },
+      { word: 'nachomýtnout se', group: 'M', hint: 'náhodou se u něčeho objevit' },
+      { word: 'mýto', group: 'M', hint: 'poplatek za cestu' },
+      { word: 'pýcha', group: 'P', hint: 'přílišné sebevědomí' },
+      { word: 'pytel', group: 'P', hint: 'velký vak' },
+      { word: 'pysk', group: 'P', hint: 'ret zvířete' },
+      { word: 'netopýr', group: 'P', hint: 'létající savec' },
+      { word: 'slepýš', group: 'P', hint: 'beznohý ještěr' },
+      { word: 'pyl', group: 'P', hint: 'prášek v květech' },
+      { word: 'kopyto', group: 'P', hint: 'rohovitá část nohy koně' },
+      { word: 'klopýtat', group: 'P', hint: 'zakopávat při chůzi' },
+      { word: 'třpytit se', group: 'P', hint: 'zářit odlesky' },
+      { word: 'zpytovat', group: 'P', hint: 'zkoumat své svědomí' },
+      { word: 'pykat', group: 'P', hint: 'nést trest' },
+      { word: 'pýr', group: 'P', hint: 'plevelná tráva' },
+      { word: 'pýřit se', group: 'P', hint: 'červenat se' },
+      { word: 'čepýřit se', group: 'P', hint: 'načechrávat si peří' },
+      { word: 'syn', group: 'S', hint: 'mužský potomek' },
+      { word: 'sytý', group: 'S', hint: 'stav po jídle' },
+      { word: 'sýr', group: 'S', hint: 'mléčný výrobek' },
+      { word: 'syrový', group: 'S', hint: 'neuvařený' },
+      { word: 'sychravý', group: 'S', hint: 'studené a vlhké počasí' },
+      { word: 'usychat', group: 'S', hint: 'stávat se suchým' },
+      { word: 'sýkora', group: 'S', hint: 'malý ptáček' },
+      { word: 'sýček', group: 'S', hint: 'druh sovy' },
+      { word: 'sysel', group: 'S', hint: 'polní hlodavec' },
+      { word: 'syčet', group: 'S', hint: 'vydávat zvuk jako had' },
+      { word: 'sypat', group: 'S', hint: 'nechat padat sypkou látku' },
+      { word: 'vy', group: 'V', hint: 'zájmeno (oslovení více lidí)' },
+      { word: 'vykat', group: 'V', hint: 'oslovovat někoho touto formou' },
+      { word: 'vysoký', group: 'V', hint: 'mající velkou výšku' },
+      { word: 'výt', group: 'V', hint: 'zvuk vlka' },
+      { word: 'výskat', group: 'V', hint: 'radostně křičet' },
+      { word: 'zvykat', group: 'V', hint: 'přizpůsobovat se něčemu' },
+      { word: 'žvýkat', group: 'V', hint: 'mít v puse sousto a rozmělňovat' },
+      { word: 'vydra', group: 'V', hint: 'vodní lasicovitá šelma' },
+      { word: 'výr', group: 'V', hint: 'největší naše sova' },
+      { word: 'vyžle', group: 'V', hint: 'velmi hubený člověk nebo pes' },
+      { word: 'povyk', group: 'V', hint: 'hluk, křik' },
+      { word: 'výheň', group: 'V', hint: 'velké horko' },
+      { word: 'brzy', group: 'Z', hint: 'za krátkou chvíli' },
+      { word: 'jazyk', group: 'Z', hint: 'orgán v ústech' },
+      { word: 'nazývat', group: 'Z', hint: 'dávat něčemu jméno' },
+      { word: 'Ruzyně', group: 'Z', hint: 'čtvrť v Praze s letištěm' }
+    ];
+
+    const COLORS = { B: '#3b82f6', L: '#10b981', M: '#f59e0b', P: '#8b5cf6', S: '#ec4899', V: '#ef4444', Z: '#64748b' };
+
+    let state = {
+      round: 0,
+      score: 0,
+      correct: 0,
+      wrong: 0,
+      hints: 0,
+      timeLeft: 30,
+      currentWord: null,
+      timer: null,
+      resolved: false
+    };
+
+    const screens = { start: document.getElementById('start-screen'), game: document.getElementById('game-screen'), result: document.getElementById('result-screen') };
+    const inputs = { answer: document.getElementById('answer-input') };
+    const displays = { 
+      round: document.getElementById('round-display'), 
+      score: document.getElementById('score-display'), 
+      timer: document.getElementById('timer-display'), 
+      group: document.getElementById('group-display'),
+      badge: document.getElementById('group-badge'),
+      anagram: document.getElementById('anagram-display'),
+      feedback: document.getElementById('feedback'),
+      h1: document.getElementById('hint1-box'),
+      h2: document.getElementById('hint2-box'),
+      fScore: document.getElementById('final-score'),
+      fCorrect: document.getElementById('final-correct'),
+      fWrong: document.getElementById('final-wrong'),
+      fHints: document.getElementById('final-hints'),
+      fGrade: document.getElementById('final-grade')
+    };
+
+    function showScreen(key) {
+      Object.keys(screens).forEach(s => screens[s].classList.remove('active'));
+      screens[key].classList.add('active');
+    }
+
+    function shuffle(arr) {
+      return arr.sort(() => Math.random() - 0.5);
+    }
+
+    function createAnagram(word) {
+      let arr = word.split('');
+      let scrambled = shuffle([...arr]).join('');
+      while (scrambled === word && word.length > 1) {
+        scrambled = shuffle([...arr]).join('');
+      }
+      return scrambled.toUpperCase();
+    }
+
+    function startGame() {
+      state = { round: 0, score: 0, correct: 0, wrong: 0, hints: 0, timeLeft: 30, resolved: false, pool: shuffle([...WORDS]).slice(0, 10) };
+      showScreen('game');
+      nextRound();
+    }
+
+    function goHome() {
+      clearInterval(state.timer);
+      showScreen('start');
+    }
+
+    function nextRound() {
+      if (state.round >= 10) {
+        endGame();
+        return;
+      }
+      state.resolved = false;
+      state.timeLeft = 30;
+      state.currentWord = state.pool[state.round];
+      state.round++;
+
+      displays.round.textContent = `${state.round} / 10`;
+      displays.score.textContent = state.score;
+      displays.group.textContent = state.currentWord.group;
+      displays.badge.textContent = `Skupina ${state.currentWord.group}`;
+      displays.badge.style.background = COLORS[state.currentWord.group];
+      displays.anagram.textContent = createAnagram(state.currentWord.word);
+      displays.feedback.textContent = "Hledej slovo...";
+      displays.feedback.className = "feedback";
+      displays.h1.innerHTML = "<strong>Nápověda 1</strong>Zatím nepoužito.";
+      displays.h2.innerHTML = "<strong>Nápověda 2</strong>Zatím nepoužito.";
+      
+      inputs.answer.value = "";
+      inputs.answer.disabled = false;
+      inputs.answer.focus();
+
+      document.getElementById('submit-btn').disabled = false;
+      document.getElementById('hint1-btn').disabled = false;
+      document.getElementById('hint2-btn').disabled = false;
+      document.getElementById('next-btn').disabled = true;
+
+      startTimer();
+    }
+
+    function startTimer() {
+      clearInterval(state.timer);
+      displays.timer.textContent = `${state.timeLeft} s`;
+      state.timer = setInterval(() => {
+        state.timeLeft--;
+        displays.timer.textContent = `${state.timeLeft} s`;
+        if (state.timeLeft <= 0) {
+          clearInterval(state.timer);
+          finishRound(false, "Čas vypršel!");
+        }
+      }, 1000);
+    }
+
+    function finishRound(isCorrect, msg) {
+      state.resolved = true;
+      clearInterval(state.timer);
+      inputs.answer.disabled = true;
+      document.getElementById('submit-btn').disabled = true;
+      document.getElementById('hint1-btn').disabled = true;
+      document.getElementById('hint2-btn').disabled = true;
+      document.getElementById('next-btn').disabled = false;
+
+      if (isCorrect) {
+        state.score += 10;
+        state.correct++;
+        displays.feedback.textContent = "Výborně! 🎉";
+        displays.feedback.className = "feedback success";
+      } else {
+        state.score -= 3;
+        state.wrong++;
+        displays.feedback.innerHTML = `${msg}<br>Bylo to slovo: <strong>${state.currentWord.word.toUpperCase()}</strong>`;
+        displays.feedback.className = "feedback error";
+      }
+      displays.score.textContent = state.score;
+    }
+
+    function checkAnswer() {
+      const val = inputs.answer.value.trim().toLowerCase();
+      if (!val) return;
+      if (val === state.currentWord.word.toLowerCase()) {
+        finishRound(true);
+      } else {
+        finishRound(false, "To bohužel není ono.");
+      }
+    }
+
+    function useHint(type) {
+      if (state.resolved) return;
+      state.score -= 2;
+      state.hints++;
+      displays.score.textContent = state.score;
+
+      if (type === 1) {
+        displays.h1.innerHTML = `<strong>Nápověda 1</strong>Začíná na: <strong>${state.currentWord.word[0].toUpperCase()}</strong>`;
+        document.getElementById('hint1-btn').disabled = true;
+      } else {
+        displays.h2.innerHTML = `<strong>Nápověda 2</strong>Význam: <em>${state.currentWord.hint}</em>`;
+        document.getElementById('hint2-btn').disabled = true;
+      }
+    }
+
+    function endGame() {
+      showScreen('result');
+      displays.fScore.textContent = state.score;
+      displays.fCorrect.textContent = state.correct;
+      displays.fWrong.textContent = state.wrong;
+      displays.fHints.textContent = state.hints;
+
+      let msg = "Zkus to znovu!";
+      if (state.score > 80) msg = "Naprosto úžasné! Jsi mistr!";
+      else if (state.score > 50) msg = "Skvělá práce, jen tak dál!";
+      else if (state.score > 20) msg = "Dobré, ale máš na víc!";
+      displays.fGrade.textContent = msg;
+    }
+
+    // Listeners
+    document.getElementById('start-btn').onclick = startGame;
+    document.getElementById('restart-btn').onclick = startGame;
+    document.getElementById('submit-btn').onclick = checkAnswer;
+    document.getElementById('next-btn').onclick = nextRound;
+    document.getElementById('back-home-btn').onclick = goHome;
+    document.getElementById('result-home-btn').onclick = goHome;
+    document.getElementById('hint1-btn').onclick = () => useHint(1);
+    document.getElementById('hint2-btn').onclick = () => useHint(2);
+
+    inputs.answer.onkeydown = (e) => { if (e.key === 'Enter') checkAnswer(); };
+
+  </script>
+</body>
+</html>
